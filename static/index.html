@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sentinel — Endpoint Security Monitor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js" defer></script>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+  <script src="/static/js/app.js" defer></script>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="header-inner">
+    <div class="brand">
+      <span class="brand-icon">⬡</span>
+      <span class="brand-name">Sentinel</span>
+      <span class="brand-tag">Endpoint Security</span>
+    </div>
+    <div class="threat-badge" id="threat-badge">
+      <span class="threat-dot" id="threat-dot"></span>
+      <span id="threat-label">Connecting…</span>
+    </div>
+    <div class="header-stats">
+      <div class="hstat"><span class="hstat-val" id="stat-critical">—</span><span class="hstat-lbl">Critical</span></div>
+      <div class="hstat"><span class="hstat-val" id="stat-high">—</span><span class="hstat-lbl">High</span></div>
+      <div class="hstat"><span class="hstat-val" id="stat-medium">—</span><span class="hstat-lbl">Medium</span></div>
+      <div class="hstat"><span class="hstat-val" id="stat-total">—</span><span class="hstat-lbl">Total</span></div>
+    </div>
+  </div>
+</header>
+
+<main class="workspace">
+
+  <!-- ── Row 1: Metrics ── -->
+  <div class="metric-row">
+    <div class="metric-card" id="mc-cpu">
+      <div class="metric-label">CPU</div>
+      <div class="metric-value" id="m-cpu">—</div>
+      <div class="metric-bar-wrap"><div class="metric-bar" id="bar-cpu"></div></div>
+    </div>
+    <div class="metric-card" id="mc-mem">
+      <div class="metric-label">Memory</div>
+      <div class="metric-value" id="m-mem">—</div>
+      <div class="metric-bar-wrap"><div class="metric-bar" id="bar-mem"></div></div>
+    </div>
+    <div class="metric-card" id="mc-disk">
+      <div class="metric-label">Disk</div>
+      <div class="metric-value" id="m-disk">—</div>
+      <div class="metric-bar-wrap"><div class="metric-bar" id="bar-disk"></div></div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Network ↑</div>
+      <div class="metric-value" id="m-sent">—</div>
+      <div class="metric-sub">MB/s upload</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Network ↓</div>
+      <div class="metric-value" id="m-recv">—</div>
+      <div class="metric-sub">MB/s download</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Connections</div>
+      <div class="metric-value" id="m-conns">—</div>
+      <div class="metric-sub">active TCP/UDP</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Processes</div>
+      <div class="metric-value" id="m-procs">—</div>
+      <div class="metric-sub">running</div>
+    </div>
+    <div class="metric-card" id="mc-ml">
+      <div class="metric-label">ML Anomaly</div>
+      <div class="metric-value" id="m-ml">Training…</div>
+      <div class="metric-sub" id="m-ml-sub">collecting baseline</div>
+    </div>
+  </div>
+
+  <!-- ── Row 2: Charts + Event Feed ── -->
+  <div class="main-grid">
+
+    <!-- Left: charts -->
+    <div class="charts-col">
+      <div class="card">
+        <div class="card-title">System Metrics — 30 min</div>
+        <div class="chart-wrap"><canvas id="chart-metrics"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Active Network Connections</div>
+        <div class="table-wrap" id="conn-table-wrap">
+          <table class="data-table" id="conn-table">
+            <thead><tr><th>Process</th><th>Remote</th><th>Port</th><th>Status</th></tr></thead>
+            <tbody id="conn-body"><tr><td colspan="4" class="empty-row">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: live event feed -->
+    <div class="feed-col">
+      <div class="card feed-card">
+        <div class="card-title-row">
+          <span class="card-title">Live Event Feed</span>
+          <div class="feed-controls">
+            <select id="filter-severity" class="mini-select">
+              <option value="1">All</option>
+              <option value="2">Medium+</option>
+              <option value="3">High+</option>
+              <option value="4">Critical only</option>
+            </select>
+            <button id="btn-clear" class="mini-btn">Clear</button>
+          </div>
+        </div>
+        <div class="event-feed" id="event-feed">
+          <div class="feed-empty">Waiting for events…</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── Row 3: Processes ── -->
+  <div class="card" style="margin-top:1.5rem">
+    <div class="card-title">Top Processes by CPU</div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>PID</th><th>Name</th><th>User</th><th>CPU%</th><th>Mem%</th><th>Status</th></tr></thead>
+        <tbody id="proc-body"><tr><td colspan="6" class="empty-row">Loading…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── Pegasus guidance ── -->
+  <div class="card pegasus-card" style="margin-top:1.5rem">
+    <div class="card-title">📱 iPhone Pegasus Detection — Amnesty MVT</div>
+    <p class="guide-text">
+      Sentinel watches your Mac. For your <strong>iPhone</strong>, the gold standard is Amnesty International's
+      <strong>Mobile Verification Toolkit (MVT)</strong> — the same tool used by journalists and security researchers worldwide.
+    </p>
+    <div class="guide-steps">
+      <div class="step"><span class="step-num">1</span><code>pip install mvt</code></div>
+      <div class="step"><span class="step-num">2</span>Back up your iPhone via Finder (not iCloud)</div>
+      <div class="step"><span class="step-num">3</span><code>mvt-ios check-backup ~/Library/Application\ Support/MobileSync/Backup/&lt;device&gt;</code></div>
+      <div class="step"><span class="step-num">4</span>Look for <code>INDICATORS</code> in the output — those are confirmed hits against known Pegasus infrastructure</div>
+    </div>
+    <p class="guide-text" style="margin-top:.75rem">
+      MVT checks against Amnesty's published STIX indicators database — thousands of confirmed Pegasus domains, IPs, and process signatures.
+      It's free and open source: <strong>github.com/mvt-project/mvt</strong>
+    </p>
+  </div>
+
+</main>
+
+<div id="toast" class="toast"></div>
+
+</body>
+</html>

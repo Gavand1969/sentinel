@@ -1,0 +1,23 @@
+__pycache__/
+*.pyc
+*.pyo
+.env
+venv/
+env/
+myenv/
+.venv/
+
+# Sentinel runtime data (stored in ~/.sentinel/, not here)
+*.db
+*.joblib
+*.key
+logs/
+
+# macOS
+.DS_Store
+.AppleDouble
+
+# IDE
+.vscode/
+.idea/
+*.swp
