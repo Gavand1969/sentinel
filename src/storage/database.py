@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from pathlib import Path
 
 import aiosqlite
@@ -103,7 +104,7 @@ class Database:
         ]
 
     async def get_metrics_history(self, minutes: int = 30) -> list[dict]:
-        cutoff = __import__("time").time() - minutes * 60
+        cutoff = time.time() - minutes * 60
         async with self._db.execute(
             "SELECT * FROM metrics WHERE timestamp >= ? ORDER BY timestamp ASC LIMIT 500",
             (cutoff,),

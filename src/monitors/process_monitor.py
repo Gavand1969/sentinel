@@ -48,9 +48,12 @@ class ProcessMonitor:
 
     async def _snapshot(self, silent: bool):
         current: dict[int, str] = {}
+        # Note: "connections" is intentionally NOT requested via process_iter —
+        # it has been deprecated/removed across psutil releases and behaves
+        # inconsistently. We fetch connections per-process on demand below.
         for proc in psutil.process_iter(["pid", "name", "exe", "username",
                                          "cpu_percent", "memory_percent",
-                                         "connections", "status"]):
+                                         "status"]):
             try:
                 info = proc.info
                 pid  = info["pid"]
@@ -96,12 +99,15 @@ class ProcessMonitor:
 
         conns = []
         try:
-            raw = psutil.Process(pid).connections(kind="inet")
+            p = psutil.Process(pid)
+            # net_connections() is the supported API; connections() is deprecated.
+            getter = getattr(p, "net_connections", None) or p.connections
+            raw = getter(kind="inet")
             conns = [{"lport": c.laddr.port if c.laddr else 0,
                       "rport": c.raddr.port if c.raddr else 0,
                       "raddr": c.raddr.ip   if c.raddr else ""}
                      for c in raw]
-        except (psutil.NoSuchProcess, psutil.AccessDenied):
+        except (psutil.NoSuchProcess, psutil.AccessDenied, AttributeError):
             pass
 
         score, reasons = score_process(name, exe, conns)
