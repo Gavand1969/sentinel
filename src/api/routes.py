@@ -7,8 +7,7 @@ import logging
 from typing import TYPE_CHECKING
 
 import psutil
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
 
 from src.monitors.system_monitor import get_latest_metrics
 
@@ -39,7 +38,11 @@ async def health():
 # ── Events ────────────────────────────────────────────────────────────────────
 
 @router.get("/api/events")
-async def get_events(limit: int = 200, min_severity: int = 1, event_type: str = ""):
+async def get_events(
+    limit:        int = Query(default=200, ge=1, le=1000),
+    min_severity: int = Query(default=1,   ge=1, le=4),
+    event_type:   str = Query(default="",  max_length=64),
+):
     return await _db.get_events(
         limit=limit,
         min_severity=min_severity,
@@ -60,7 +63,7 @@ async def get_metrics():
 
 
 @router.get("/api/metrics/history")
-async def get_metrics_history(minutes: int = 30):
+async def get_metrics_history(minutes: int = Query(default=30, ge=1, le=1440)):
     return await _db.get_metrics_history(minutes=minutes)
 
 

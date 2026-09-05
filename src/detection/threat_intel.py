@@ -120,11 +120,14 @@ SUSPICIOUS_EXEC_PATHS: list[str] = [
     str(Path.home() / ".local/share"),
 ]
 
-# Pegasus-specific: processes running from these locations are very suspicious
+# Pegasus-specific: paths that are strongly suspicious if seen on macOS.
+# We deliberately exclude generic caches/containers here — those are in
+# SUSPICIOUS_EXEC_PATHS at a lower score. Stacking both produced too many
+# false positives for legitimately cached helper binaries.
 PEGASUS_EXEC_PATHS: list[str] = [
-    str(Path.home() / "Library/Caches") + "/",
-    "/private/var/mobile/",         # iOS path — if seen on mac, serious problem
-    str(Path.home() / "Library/Application Support/") + ".hidden",
+    "/private/var/mobile/",         # iOS path — if seen on macOS, serious problem
+    str(Path.home() / "Library/Application Support/.hidden"),
+    "/private/tmp/.",               # hidden dotfile executables in tmp
 ]
 
 
